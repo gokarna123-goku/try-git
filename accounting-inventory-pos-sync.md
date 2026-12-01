@@ -332,3 +332,15 @@ When a tenant who already used the apps separately clicks **"Connect Accounting 
 | **Phase 2: Inventory ↔ Accounting Ledger Bridge** | Build `AccountingPublicService` + `InventoryPublicService` extensions; wire GRN (`1200 / 2150`), Purchase Bills (`3-way match`), Adjustments (`5300 / 1200`), Opening Stock (`1200 / 3900`), and B2B Sales Invoices (`COGS 5200 / 1200`) | Accurate real-time Balance Sheet Inventory Asset, AP, AR, and COGS from FIFO/Weighted stock |
 | **Phase 3: POS ↔ Accounting Shift Z-Report, AR & CBMS** | Map POS tenders to `AccAccount`/`AccBankAccount`; post balanced Shift Z-Report JVs; sync POS Credit Sales & Credit Repayments with `AccParty` AR; unify POS Tax Invoices into Accounting VAT Register & CBMS queue | Complete retail-to-books automation; POS cash/wallets/credit/VAT automatically appear in Accounting reports |
 | **Phase 4: Link Wizard, Cutover & Reconciliation Dashboard** | Build **Integration Hub** UI (`Inventory + POS + Accounting`), existing-data match dry-run wizard, `FAILED` sync retry queue, and **Inventory Valuation vs GL `1200` Reconciliation** report | Safe onboarding for live tenants + audit-grade verification that stock books and financial books match to the exact paisa |
+
+
+
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: Inventory GRN/Adj or POS Shift Closed
+    GOKU --> AC: AccountingPublicService.postJournal succeeds inside tx or immediately after
+    GOKU --> TRIED: AccPeriod LOCKED or Account Map incomplete
+    TRIED --> PASSED: Accountant fixes period/mapping and clicks Retry Post
+    PASSED --> SUCCEED: Source Document Voided / Returned / Cancelled
+```
