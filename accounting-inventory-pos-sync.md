@@ -338,7 +338,7 @@ When a tenant who already used the apps separately clicks **"Connect Accounting 
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING: Inventory GRN/Adj or POS Shift Closed
+    [*] --> GOKU: Inventory GRN/Adj or POS Shift Closed
     GOKU --> AC: AccountingPublicService.postJournal succeeds inside tx or immediately after
     GOKU --> TRIED: AccPeriod LOCKED or Account Map incomplete
     TRIED --> PASSED: Accountant fixes period/mapping and clicks Retry Post
