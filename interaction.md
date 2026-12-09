@@ -424,3 +424,70 @@ zero behaviour change, so every existing test must stay green.
 - [ ] POS posts **one JV per closed shift** (not one per sale).
 - [ ] When Accounting expires: Inventory and POS events are kept as PENDING
       and can be posted after renewal.
+
+
+
+
+
+1. Inventory ⇄ POS bundle (fix bhayo)
+
+Ahile tenant le Inventory kine bhane POS pani paauchha, POS kine bhane Inventory pani paauchha. Duitai ko term same hunchha.
+
+- Kasari garyo: companion product ko chhuttai subscription row banaudaina. Access chai paid subscription bata nikalinchha, tesaile start, renew, expire ra cancel sabai sangai hunchha.
+  - Main change: backend/src/modules/entitlements/entitlements.service.ts (BUNDLED_PRODUCTS).
+- Checkout: included product feri kina khojyo bhane 409 INCLUDED_IN_BUNDLE aauchha. Partner product ko payment pending chha bhane pani kina mildaina.
+- Billing page: POS card ma "Included with your Inventory Management subscription · Until …" dekhinchha, Subscribe button aaudaina.
+- Tests: naya 6 ota test thape (tests/integration/billing/bundle.test.ts).
+  - Backend ko sabai 225 test pass bhayo.
+  - Frontend pnpm check (lint + typecheck) pani pass bhayo.
+- Browser ma click garera hereko chhaina.
+
+Tapaile decide garnu parne: ahile Inventory ra POS ko plan ra price chhuttai chha. Tyasaile tenant le sasto wala kinera duitai paauna sakchha. Ma "Inventory Management (includes POS)" bhanera eutai product jasto bechna suggest garchhu.
+
+2. Tapaika prashna haru ko chhoto jawaf (detail interconnection.md ma chha)
+
+Separate subscription:
+- Accounting matra bhaeko tenant ko sabai kura afnai hunchha: items, stock, parties, invoices. Ahile jastai chalchha.
+- Inventory + POS matra bhaeko tenant pani afnai items ra invoices sanga chalchha. Accounting ma kehi jaadaina.
+- Bundle le garda aba combination 3 ota matra huna sakchhan: Accounting matra, Inventory + POS, ra tinai ota.
+
+Items ko lagi eutai model banaune ki?
+- Eutai shared Item table banaudina. Tara tinai subscribe bhaeko tenant ma item list eutai jasto kaam garchha.
+- Goods ko master InvItem hunchha. Accounting ma tyasko read-only copy (mirror) AccItem rahanchha, inventoryItemId le link garera.
+- Services chai Accounting ma matra hunchhan.
+- Kina yasto:
+  - Purana invoice ko item ID badlindaina.
+  - Kunai subscription expire bhaye unlink garna sajilo hunchha.
+  - Accounting ko report ra invoice ko code change garnu pardaina.
+
+Condition 1: Inventory + POS 1 mahina chalayo, ani Accounting kinyo
+- Accounting ko euta go-live date hunchha.
+- Tyo din samma ko stock value, POS customer ko credit dues, ra suppliers Accounting ma opening balance bhai aauchhan.
+- Go-live pachhi ko har event auto sync hunchha:
+  - GRN
+  - adjustment
+  - vendor return
+  - POS shift close (shift pichhe eutai journal entry, sale pichhe hoina)
+- Chahiyo bhane current fiscal year ko suru dekhi ko purano activity pani back-post garna milchha. Pahila dry-run preview dekhinchha.
+- Tara expenses, salary ra supplier payment Inventory/POS ma kahile record bhaeko thiyena. Tyo chai manually halnu parchha.
+
+Condition 2: Accounting 1 mahina chalayo, ani Inventory + POS kinyo
+- Accounting ka goods Inventory ma jaanchhan. Purano AccItem nai mirror banchha, tesaile purana invoice ko link tutdaina.
+- Ahile ko stock Inventory ma opening stock bhai aauchha. GL ma feri entry hudaina, kina bhane tyo value pahila nai 1200 Inventory account ma chha.
+- Tyo din dekhi Accounting ko afnai stock tracking banda hunchha.
+- Purana invoice haru Inventory stock ma replay gardaina.
+
+Aru conditions: document ko §10 ma chhan: Accounting expire hune, Inventory + POS expire hune, renew garda, period lock bhaeko bela, ra duitai sangai kineko bela.
+
+sync.md sanga farak: §12 ma lekheko chha. Mukhya farak duita: combinations 7 bata 3 ma jharyo, ra goods link garna invoice line ma arko FK thapnu ko satta mirror AccItem prayog garchha.
+
+Tapaile verify garnu parne
+
+interconnection.md ko §14 ma decisions ko checklist chha. Tick wa correct garnu hola, ani §13 ko phase order anusar kaam garchhu.
+
+Kehi pani commit garya chhaina. Root ko PLAN.md ra MEMORY.md pani update gareko chhu.
+
+
+
+
+      
